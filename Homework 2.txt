@@ -1,0 +1,74 @@
+import pandas as pd
+import numpy as np
+from sklearn.metrics import roc_auc_score, roc_curve, auc, confusion_matrix
+data = pd.read_excel('C:/Users/23163/Desktop/H2.xls')
+
+
+target_variable = 'default_time'
+continuous_variables = ['balance_time', 'LTV_time', 'gdp_time', 'FICO_orig_time']
+discrete_variable = 'state_orig_time'
+def calculate_woe_continuous(df, variable, target):
+    df['bins'] = pd.qcut(df[variable], q=10, duplicates='drop')
+    grouped = df.groupby('bins').agg({target: ['mean', 'count']})
+    grouped.columns = ['event_rate', 'count']
+    grouped['non_event_rate'] = 1 - grouped['event_rate']
+    grouped['woe'] = np.log(grouped['event_rate'] / grouped['non_event_rate'])
+    return grouped['woe']
+def calculate_woe_discrete(df, variable, target):
+    grouped = df.groupby(variable).agg({target: ['mean', 'count']})
+    grouped.columns = ['event_rate', 'count']
+    grouped['non_event_rate'] = 1 - grouped['event_rate']
+    grouped['woe'] = np.log(grouped['event_rate'] / grouped['non_event_rate'])
+    return grouped['woe']
+woe_dict = {}
+for var in continuous_variables:
+    woe_dict[var] = calculate_woe_continuous(data, var, target_variable)
+woe_dict[discrete_variable] = calculate_woe_discrete(data, discrete_variable, target_variable)
+print("WOE for Continuous Variables:")
+for var, woe in woe_dict.items():
+    if var != discrete_variable:
+        print(f"{var}:")
+        print(woe)
+    else:
+        print(f"WOE for {discrete_variable}:")
+        print(woe)
+
+
+def calculate_iv(woe_dict, data):
+    iv_dict = {}
+    for var, woe_series in woe_dict.items():
+        event_rate = data[target_variable].mean()
+        non_event_rate = 1 - event_rate
+        iv = np.sum((woe_series * (event_rate - non_event_rate)).values)
+        iv_dict[var] = iv
+    return iv_dict
+iv_scores = calculate_iv(woe_dict, data)
+print("Information Value (IV) Scores:")
+for variable, iv_score in iv_scores.items():
+    print(f"{variable}: {iv_score}")
+
+
+fico_woe = pd.Series(woe_dict['FICO_orig_time'])
+fico_data = data[['FICO_orig_time', 'default_time']].copy()
+fico_data['fico_woe'] = fico_data['FICO_orig_time'].map(fico_woe)
+fico_data = fico_data.sort_values(by='fico_woe')
+fpr, tpr, thresholds = roc_curve(fico_data['default_time'], fico_data['fico_woe'])
+roc_auc = auc(fpr, tpr)
+ks = max(tpr - fpr)
+print("\nKS for FICO_orig_time:", ks)
+print("AR for FICO_orig_time:", roc_auc)
+
+
+import matplotlib.pyplot as plt
+plt.figure(figsize=(8, 6))
+plt.plot(thresholds, 1 - fpr, label='AR curve')
+plt.plot(thresholds, tpr - fpr, label='KS curve')
+plt.xlabel('Thresholds')
+plt.ylabel('Metric')
+plt.title('KS and AR curves for FICO_orig_time')
+plt.legend()
+plt.show()
+print("KS:", ks)
+print("AR:", roc_auc)
+
+

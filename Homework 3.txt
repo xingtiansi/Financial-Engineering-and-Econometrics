@@ -1,0 +1,68 @@
+Question 1
+CA_2007 = 4400
+CL_2007 = 1500
+CA_2006 = 3500
+CL_2006 = 1200
+NFA_2007 = 3400
+NFA_2006 = 3100
+Depreciation = 400
+LTD_2007 = 4000
+LTD_2006 = 3950
+Common_stock_APIC = 400
+EBIT = 2000
+Taxes = 300
+Interest_Expense = 350
+Dividends = 500
+OCF = EBIT + Depreciation - Taxes
+Net_Capital_Spending = NFA_2007 - NFA_2006 + Depreciation
+Changes_in_NWC = (CA_2007 - CL_2007) - (CA_2006 - CL_2006)
+CFFA = OCF - Net_Capital_Spending - Changes_in_NWC
+print("Operating Cash Flow (OCF):", OCF)
+print("Net Capital Spending:", Net_Capital_Spending)
+print("Changes in Net Working Capital (NWC):", Changes_in_NWC)
+print("Cash Flow from Assets (CFFA):", CFFA)
+
+Question 2
+def present_value_annuity(PMT, r, n):
+    PV = PMT * ((1 - (1 + r) ** -n) / r)
+    return PV
+PMT_1 = 5000
+r_1 = 0.0075
+n_1 = 5 * 12
+PV_1 = present_value_annuity(PMT_1, r_1, n_1)
+print("To receive $5000 per month for the next 5 years, you need to deposit:", round(PV_1, 2))
+
+PV_2 = 200000
+n_2 = 5 * 12
+r_2 = (PMT_1 / PV_2) * ((1 - (1 + r_1) ** -n_2) / ((1 + r_1) ** -n_2))
+print("To earn $5000 per month with $200,000 deposit, you need a monthly interest rate of:", round(r_2 * 100, 2), "%")
+
+r_3 = 0.0075
+n_3 = round(-((PMT_1 / PV_2) - 1) / ((PMT_1 / PV_2) * r_3))
+print("With a $200,000 deposit and 0.75% monthly interest rate, you can receive the $5000 payment for", n_3, "months.")
+
+Question 3
+coupon_rate = 0.06  
+par_value = 1000
+YTM_1 = 0.05  
+YTM_2 = 0.07  
+price_3 = 945
+
+n = 9 * 2 
+
+coupon_payment = coupon_rate * par_value / 2
+
+price_1 = coupon_payment * (1 - (1 + YTM_1)**-n) / YTM_1 + par_value / (1 + YTM_1)**n
+
+price_2 = coupon_payment * (1 - (1 + YTM_2)**-n) / YTM_2 + par_value / (1 + YTM_2)**n
+
+from scipy.optimize import newton
+
+def bond_price(YTM, coupon_payment, par_value, n, price):
+    return coupon_payment * (1 - (1 + YTM)**-n) / YTM + par_value / (1 + YTM)**n - price
+
+YTM_3 = newton(bond_price, 0.05, args=(coupon_payment, par_value, n, price_3))
+
+print("Price of the bond when YTM is 5%:", round(price_1, 2))
+print("Price of the bond when YTM rises to 7%:", round(price_2, 2))
+print("Yield to maturity when the bond is priced at $945:", round(YTM_3, 4))

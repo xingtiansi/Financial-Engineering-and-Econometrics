@@ -1,0 +1,139 @@
+Problem 1
+import pandas as pd
+import numpy as np
+import os
+import statsmodels
+import statsmodels.api as sm
+import statsmodels.formula.api as smf
+from pandas import ExcelWriter
+from pandas import ExcelFile
+import time
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+
+%matplotlib inline
+plt.rcParams['figure.dpi'] = 300
+plt.rcParams['figure.figsize'] = (16, 9)
+plt.rcParams.update({'font.size': 16})
+
+mortgage = pd.read_excel('C:/Users/23163/Desktop/mortgage new.xls') 
+
+data0=mortgage[['id', 'time','LTV_orig_time','LTV_time']]
+data0
+
+mortgage['age_time'] = mortgage['time'] - mortgage['orig_time']
+mortgage['age_time']
+
+SummaryStats = mortgage[['LTV_orig_time', 'LTV_time']].describe()
+SummaryStats
+
+mortgage_filtered = mortgage[mortgage['FICO_orig_time'] > 800]
+mortgage_filtered
+
+mortgage['houseprice_time'] = mortgage['LTV_time'] * mortgage['balance_time'] / 100
+mortgage['houseprice_time']
+
+Problem 2
+import pandas as pd
+import numpy as np
+import os
+
+from pathlib import Path
+import matplotlib.pyplot as plt
+
+
+%matplotlib inline
+plt.rcParams['figure.dpi'] = 300
+plt.rcParams['figure.figsize'] = (16, 9)
+plt.rcParams.update({'font.size': 16})
+
+data_belowFICO650 = mortgage[mortgage['FICO_orig_time'] < 650]
+data_aboveFICO650 = mortgage[mortgage['FICO_orig_time'] > 650]
+default_rate_below650 = data_belowFICO650['default_time'].mean()
+default_rate_above650 = data_aboveFICO650['default_time'].mean()
+print("Mean default rate for loans with FICO score below 650:", default_rate_below650)
+print("Mean default rate for loans with FICO score above 650:", default_rate_above650)
+
+if default_rate_below650 > default_rate_above650:
+    print("Loans with FICO score below 650 are riskier.")
+elif default_rate_below650 < default_rate_above650:
+    print("Loans with FICO score above 650 are riskier.")
+else:
+    print("Both cohorts have the same default rate.")
+
+Problem 3
+import pandas as pd
+mean_fico_orig = mortgage['FICO_orig_time'].mean()
+std_fico_orig = mortgage['FICO_orig_time'].std()
+mean_ltv_orig = mortgage['LTV_orig_time'].mean()
+std_ltv_orig = mortgage['LTV_orig_time'].std()
+print("Mean FICO_orig_time:", mean_fico_orig)
+print("Standard deviation FICO_orig_time:", std_fico_orig)
+print("Mean LTV_orig_time:", mean_ltv_orig)
+print("Standard deviation LTV_orig_time:", std_ltv_orig)
+
+mortgage['FICO_orig_time_standardized'] = (std_fico_orig - mean_fico_orig) / std_fico_orig
+mortgage['LTV_orig_time_standardized'] = (std_ltv_orig - mean_ltv_orig) / std_ltv_orig
+print("Standard deviation of standardized FICO_orig_time:", mortgage['FICO_orig_time_standardized'])
+print("Standard deviation of standardized LTV_orig_time:", mortgage['LTV_orig_time_standardized'])
+
+description_original = mortgage[['FICO_orig_time', 'LTV_orig_time']].describe()
+description_standardized = mortgage[['FICO_orig_time_standardized', 'LTV_orig_time_standardized']].describe()
+
+print("\nDescription of original features:")
+print(description_original)
+
+print("\nDescription of standardized features:")
+print(description_standardized)
+
+Problem 4
+import pandas as pd
+from pandas import ExcelWriter
+from pandas import ExcelFile
+
+import numpy as np
+import sklearn
+from sklearn.metrics import classification_report,confusion_matrix, r2_score, make_scorer, mean_squared_error, mean_absolute_error,roc_curve,accuracy_score,roc_auc_score,brier_score_loss, precision_score, recall_score,f1_score, log_loss
+
+from scipy.stats import norm
+from scipy.stats import *
+from scipy.stats import binom, beta, expon, mvn, randint as sp_randint, shapiro, ttest_ind, bernoulli
+
+import statsmodels
+import statsmodels.api as sm
+import statsmodels.formula.api as smf
+
+import os
+from pathlib import Path
+import matplotlib.pyplot as plt
+import seaborn as sb
+
+%matplotlib inline
+plt.rcParams['figure.dpi'] = 300
+plt.rcParams['figure.figsize'] = (16, 9)
+plt.rcParams.update({'font.size': 16})
+x=np.arange(-5,5.1,0.1)
+logistic= np.exp(x)/(1+np.exp(x))
+probit= norm.cdf(x,loc=0,scale=1)
+cloglog = 1-np.exp(-np.exp(x))
+y = 0.1*x+0.5
+
+plt.plot(x,logistic,label='logistic')
+plt.plot(x,probit,label='probit')
+plt.plot(x,cloglog,label='complementary log-log')
+plt.plot(x,y,label='linear')
+
+plt.xlabel('feature')
+plt.ylabel('PD')
+plt.legend(loc='best')
+plt.show()
+
+mortgage_ols=smf.ols(formula='default_time ~ LTV_time', data=mortgage).fit()
+mortgage_ols.params
+
+mortgage_logistic=smf.glm(formula='default_time ~ LTV_time', family=sm.families.Binomial(), data=mortgage).fit()
+mortgage_logistic.params
+
+mortgage_probit = smf.glm('default_time~LTV_time',family = sm.families.Binomial(link=sm.families.links.probit()),data=mortgage).fit()
+mortgage_probit.params
